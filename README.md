@@ -36,6 +36,7 @@ Representa la línea base de asignación y ejecución de memoria dentro del prop
 VirtualAlloc(MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE)
   └── WriteProcessMemory(GetCurrentProcess(), ...)
         └── CreateThread(...) ──► WaitForSingleObject() ──► VirtualFree()
+```
 
 Observaciones y TelemetríaGranularidad de paginación: Aunque el buffer benigno ocupaba 46 bytes, el gestor de memoria de Windows alineó la asignación a una página completa de 4 kB.Artefacto en RAM (Unbacked Memory): En System Informer (Memory), la dirección asignada (0x2334e140000) resalta de inmediato frente a los módulos legítimos (Image) y los stacks/heaps (Private RW) al ser la única región Private / RWX sin respaldo en disco.Respuesta AV/EDR (Bitdefender):La asignación Private RWX junto con la ejecución de un hilo benigno no generó alertas de forma aislada.Al incorporar la escritura y ejecución del archivo de prueba estándar (eicar_test.com) vía CreateProcessA, Bitdefender interceptó la operación, envió el archivo a cuarentena y la API retornó GetLastError() == 5 (ERROR_ACCESS_DENIED).02. Classic Remote InjectionPrimitiva: OpenProcess → VirtualAllocEx → WriteProcessMemoryTradecraft OverviewExtiende el modelo clásico hacia un proceso remoto en ejecución (Notepad.exe). Requiere obtener un handle privilegiado sobre el PID objetivo antes de manipular su espacio de direcciones virtuales.Win32 Call ChainOpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_QUERY_INFORMATION)
   └── VirtualAllocEx(hProcess, ..., PAGE_EXECUTE_READWRITE)
